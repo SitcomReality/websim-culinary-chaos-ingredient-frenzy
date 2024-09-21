@@ -1,0 +1,968 @@
+<html><head><base href="https://culinary-chaos.com/">
+<title>Culinary Chaos - Ingredient Frenzy!</title>
+<style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+        background-color: #2c3e50;
+        transition: background-color 0.5s ease;
+    }
+    #gameCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+    #devMenu {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        padding: 10px;
+        border-radius: 5px;
+        display: none;
+    }
+    #devMenu input {
+        width: 50px;
+    }
+    .ingredientList {
+        background: rgba(0, 0, 0, 0.7);
+        color: #fff;
+        line-height: 32px;
+        font-size: 32px;
+        padding: 10px;
+        border: 2px solid rgba(200, 200, 200, 0.5);
+        border-radius: 15px;
+    }
+    #ingredientPanel {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        cursor: pointer;
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+    }
+    #levelUpScreen {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        display: none;
+    }
+    #nextIngredients {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+    }
+    #playerStats {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(255,255,255,0.2);
+        padding: 10px;
+        border-radius: 10px;
+        color: #fff;
+        font-weight: bold;
+    }
+    #newGamePanel {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: left;
+        max-width: 700px;
+        display: block;
+        font-size: 18px;
+    }
+    #newGamePanel h2 {
+        text-align: center;
+    }
+    #newGamePanel button {
+        display: block;
+        margin: 20px auto 0;
+        padding: 10px 20px;
+        font-size: 18px;
+        background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    #newGamePanel button:hover {
+        transform: scale(1.05);
+    }
+    #flavorProfileDisplay {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(255,255,255,0.2);
+        padding: 10px;
+        border-radius: 10px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #fff;
+    }
+    #stockDisplay {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(255,255,255,0.2);
+        padding: 10px;
+        border-radius: 10px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #fff;
+    }
+    .positive-change {
+        color: #2ecc71;
+    }
+    .negative-change {
+        color: #e74c3c;
+    }
+    .ingredientIcon {
+        text-shadow: 0 0 5px var(--shadow-color, #FFF);
+        animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% {
+        text-shadow: 0 0 5px var(--shadow-color, #FFF);
+      }
+      50% {
+        text-shadow: 0 0 15px var(--shadow-color, #FFF);
+      }
+    }
+    .category-umami {
+      --shadow-color: #f0056c;
+    }
+    .category-sweet {
+      --shadow-color: #056cf0;
+    }
+    .category-salad {
+      --shadow-color: #6cf005;
+    }
+    .category-sweet.category-salad {
+      --shadow-color: #39AE7B;
+    }
+    .category-sweet.category-umami {
+      --shadow-color: #7B39AE;
+    }
+    .category-salad.category-umami {
+      --shadow-color: #AE7B39;
+    }
+    .category-sweet.category-umami.category-salad {
+      --shadow-color: #FFF;
+    }
+    @keyframes choppingBoardGlow {
+        0%, 100% { box-shadow: 0 0 10px #ffd700; }
+        50% { box-shadow: 0 0 20px #ffd700, 0 0 30px #ff4500; }
+    }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ingredientPanel" class="ingredientList"></div>
+<div id="devMenu">
+    <h3>Dev Menu</h3>
+    <!-- Dev menu contents will be generated dynamically -->
+</div>
+<div id="levelUpScreen">
+    <h2>Level Up!</h2>
+    <p id="flavorProfile"></p>
+    <p id="statChanges"></p>
+    <p id="stockGained"></p>
+    <button onclick="closeLevelUpScreen()">Continue</button>
+</div>
+<div id="nextIngredients" class="ingredientList"></div>
+<div id="playerStats"></div>
+<div id="flavorProfileDisplay">Flavor Profile: 0</div>
+<div id="stockDisplay">Stock: 100</div>
+<div id="newGamePanel">
+    <h2>Welcome to Culinary Chaos! 🍳</h2>
+    <p>Quick guide to culinary mayhem:</p>
+    <ul>
+        <li>🚀 Launch ingredients from the chef! Each launch costs 5 stock.</li>
+        <li>🍲 Fill the pot with up to 10 ingredients.</li>
+        <li>📊 Each ingredient intensifies the flavor profile - high risk, high reward!</li>
+        <li>💼 Earn stock for good recipes, lose it all and game over!</li>
+        <li>🔬 Experiment with combos for varied upgrades.</li>
+        <li>🗑️ Click bottom-center panel to empty a bad pot.</li>
+        <li>⚙️ Press 'D' for dev settings.</li>
+    </ul>
+    <button onclick="startGame()">Start Cooking! 🍽️</button>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const gameSettings = {
+    gravity: 0.1,
+    friction: 0.005,
+    defaultWeight: 1,
+    defaultBounciness: 0.8,
+    yeetStrength: 5,
+    yeetSpread: 1,
+    ingredientLaunchDelay: 300,
+    yeetPowerUpDuration: 1500,
+    numberOfIngredientsToFillPot: 30,
+    sharedCategoryFlavorBonusMultiplier: 0.1,
+    stockRewardPerLevelMultiplier: 4,
+    choppingBoardSpeed: 2,
+    chefMoveSpeed: 3
+};
+
+
+
+let playerStats = {
+    level: 1,
+    stockCount: 100,
+    stockRewardModifier: 1,
+    placeholderStat1: 1.2,
+    placeholderStat2: 15
+};
+
+const ingredients = {
+    "🍇": { name: "Grapes", categories: ["sweet"], physics: [0.7, 1], stats: [0, 0.2, 0.1] },
+    "🍌": { name: "Banana", categories: ["sweet"], physics: [0.75, 0.9], stats: [0.05, 0.05, 0.15] },
+    "🍍": { name: "Pineapple", categories: ["sweet"], physics: [0.8, 0.9], stats: [0.1, 0.1, 0.1] },
+    "🥩": { name: "Steak", categories: ["umami"], physics: [0.9, 0.85], stats: [0.2, 0, 0.1] },
+    "🍤": { name: "Shrimp", categories: ["umami"], physics: [0.7, 0.95], stats: [0.15, 0.05, 0.1] },
+    "🧄": { name: "Garlic", categories: ["umami"], physics: [0.6, 0.9], stats: [0.15, 0.1, 0.05] },
+    "🥜": { name: "Peanut", categories: ["sweet", "umami"], physics: [0.65, 1], stats: [0.05, 0.15, 0.1] },
+    "🥒": { name: "Cucumber", categories: ["salad"], physics: [0.7, 0.95], stats: [0.05, 0.1, 0] },
+    "🥕": { name: "Carrot", categories: ["salad"], physics: [0.75, 1], stats: [0.1, 0.05, 0.1] },
+    "🌽": { name: "Corn", categories: ["salad"], physics: [0.8, 0.9], stats: [0.05, 0.1, 0.1] },
+    "🍅": { name: "Tomato", categories: ["umami", "salad"], physics: [0.8, 0.9], stats: [0.1, 0, 0.1] },
+    "🥭": { name: "Mango", categories: ["sweet", "salad"], physics: [0.85, 0.8], stats: [0.05, 0.2, 0.1] },
+    "🥥": { name: "Coconut", categories: ["sweet", "umami", "salad"], physics: [0.8, 0.9], stats: [0.1, 0.1, 0.1] }
+};
+
+let activeIngredients = [];
+let pottedIngredients = [];
+let potSplashes = [];
+const chef = { x: 0, y: 50, width: 80, height: 160, direction: 1 };
+const pot = { x: canvas.width / 2, y: canvas.height - 100, width: 160, height: 120 };
+let choppingBoard1 = { x: canvas.width * 0.2, y: canvas.height / 3, width: 300, height: 40, direction: 1 };
+let choppingBoard2 = { x: canvas.width * 0.8, y: 2 * canvas.height / 3, width: 300, height: 40, direction: -1 };
+
+let nextIngredients = [];
+let currentYeetStrength = gameSettings.yeetStrength;
+
+let mouseX = 0;
+let isLevelingUp = false;
+let isYeeting = false;
+let isPaused = true;
+
+// Chef's arms
+const leftArm = { angle: 0, speed: 0.05 };
+const rightArm = { angle: Math.PI, speed: 0.05 };
+
+// Yeet feedback
+let yeetFeedback = [];
+
+function drawChef() {
+    ctx.save();
+    ctx.translate(chef.x + chef.width / 2, chef.y + chef.height / 2);
+    if (chef.direction < 0) {
+        ctx.scale(-1, 1);
+    }
+    ctx.translate(-chef.width / 2, -chef.height / 2);
+
+    // Chef's body
+    ctx.fillStyle = '#FFD700';  // Golden chef outfit
+    ctx.beginPath();
+    ctx.moveTo(0, 40);
+    ctx.lineTo(chef.width, 40);
+    ctx.lineTo(chef.width, chef.height);
+    ctx.lineTo(0, chef.height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#DAA520';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Chef's head
+    ctx.fillStyle = '#FFDBAC';
+    ctx.beginPath();
+    ctx.arc(chef.width / 2, 30, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Chef's hat
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(10, 30);
+    ctx.lineTo(chef.width - 10, 30);
+    ctx.lineTo(chef.width / 2, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Chef's face
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.arc(chef.width / 2 - 10, 25, 3, 0, Math.PI * 2);  // Left eye
+    ctx.arc(chef.width / 2 + 10, 25, 3, 0, Math.PI * 2);  // Right eye
+    ctx.fill();
+
+    // Chef's mouth (smile or frown based on flavor profile)
+    let flavorProfile = calculateFlavorProfile();
+    ctx.beginPath();
+    if (flavorProfile >= 0) {
+        ctx.arc(chef.width / 2, 35, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+    } else {
+        ctx.arc(chef.width / 2, 45, 10, 1.1 * Math.PI, 1.9 * Math.PI);
+    }
+    ctx.stroke();
+
+    // Draw arms
+    ctx.strokeStyle = '#DAA520';
+    ctx.lineWidth = 10;
+    
+    // Left arm
+    ctx.beginPath();
+    ctx.moveTo(0, 60);
+    ctx.lineTo(Math.cos(leftArm.angle) * 50, 60 + Math.sin(leftArm.angle) * 50);
+    ctx.stroke();
+    
+    // Right arm
+    ctx.beginPath();
+    ctx.moveTo(chef.width, 60);
+    ctx.lineTo(chef.width + Math.cos(rightArm.angle) * 50, 60 + Math.sin(rightArm.angle) * 50);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawPot() {
+    ctx.fillStyle = '#C0C0C0';
+    ctx.beginPath();
+    ctx.moveTo(pot.x - pot.width / 2, pot.y);
+    ctx.lineTo(pot.x - pot.width / 2, pot.y - pot.height);
+    ctx.quadraticCurveTo(pot.x, pot.y - pot.height - 30, pot.x + pot.width / 2, pot.y - pot.height);
+    ctx.lineTo(pot.x + pot.width / 2, pot.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#808080';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    // Pot handles
+    ctx.beginPath();
+    ctx.arc(pot.x - pot.width / 2 - 10, pot.y - pot.height / 2, 20, 0.5 * Math.PI, 1.5 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pot.x + pot.width / 2 + 10, pot.y - pot.height / 2, 20, 1.5 * Math.PI, 0.5 * Math.PI);
+    ctx.stroke();
+}
+
+function drawChoppingBoard(board) {
+    ctx.fillStyle = '#8B4513';
+    ctx.beginPath();
+    ctx.moveTo(board.x - board.width / 2, board.y - board.height / 2);
+    ctx.lineTo(board.x + board.width / 2, board.y - board.height / 2);
+    ctx.lineTo(board.x + board.width / 2 + 10, board.y);
+    ctx.lineTo(board.x - board.width / 2 - 10, board.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#4A2500';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Add wood grain effect
+    ctx.strokeStyle = 'rgba(74, 37, 0, 0.3)';
+    for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(board.x - board.width / 2 + i * board.width / 5, board.y - board.height / 2);
+        ctx.lineTo(board.x - board.width / 2 + 10 + i * board.width / 5, board.y);
+        ctx.stroke();
+    }
+
+    // Add glow effect
+    ctx.shadowColor = '#ffd700';
+    ctx.shadowBlur = 20;
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.5)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(board.x - board.width / 2 - 5, board.y - board.height / 2 - 5, board.width + 10, board.height + 15);
+    ctx.shadowBlur = 0;
+}
+
+function drawIngredient(ingredient) {
+    ctx.save();
+    ctx.translate(ingredient.x, ingredient.y);
+    ctx.rotate(ingredient.rotation);
+    ctx.font = '30px Arial';
+    
+    // Get ingredient category color
+    let ingredientCategoryColor = getIngredientCategoryColor(ingredient.categories);
+    ctx.shadowColor = ingredientCategoryColor;
+    ctx.shadowBlur = 10;
+    
+    ctx.fillText(ingredient.emoji, -15, 15);
+    ctx.restore();
+}
+
+function getIngredientCategoryColor(categories) {
+    if (categories.includes('sweet') && categories.includes('umami') && categories.includes('salad')) {
+        return '#FFF';
+    } else if (categories.includes('sweet') && categories.includes('umami')) {
+        return '#7B39AE';
+    } else if (categories.includes('sweet') && categories.includes('salad')) {
+        return '#39AE7B';
+    } else if (categories.includes('salad') && categories.includes('umami')) {
+        return '#AE7B39';
+    } else if (categories.includes('umami')) {
+        return '#f0056c';
+    } else if (categories.includes('sweet')) {
+        return '#056cf0';
+    } else if (categories.includes('salad')) {
+        return '#6cf005';
+    }
+    return '#FFF';
+}
+
+function updateIngredients() {
+    for (let i = activeIngredients.length - 1; i >= 0; i--) {
+        let ingredient = activeIngredients[i];
+        let oldX = ingredient.x;
+        let oldY = ingredient.y;
+        ingredient.x += ingredient.vx;
+        ingredient.y += ingredient.vy;
+        ingredient.vy += gameSettings.gravity * ingredient.weight;
+        ingredient.rotation += ingredient.rotationSpeed;
+        
+        // Apply friction
+        ingredient.vx *= (1 - gameSettings.friction);
+        ingredient.vy *= (1 - gameSettings.friction);
+
+        // Collision with chopping boards
+        if (checkChoppingBoardCollision(ingredient, choppingBoard1) || checkChoppingBoardCollision(ingredient, choppingBoard2)) {
+            handleCollision(ingredient, oldX, oldY);
+        }
+
+        // Collision with pot
+        if (ingredient.x > pot.x - pot.width / 2 && ingredient.x < pot.x + pot.width / 2 &&
+            ingredient.y > pot.y - pot.height && ingredient.y < pot.y) {
+            addToPot(ingredient);
+            activeIngredients.splice(i, 1);
+            continue;
+        }
+
+        // Collision with walls
+        if (ingredient.x < 15 || ingredient.x > canvas.width - 15) {
+            ingredient.x = oldX;
+            ingredient.vx = -ingredient.vx * ingredient.bounciness;
+            ingredient.rotationSpeed *= -1;
+        }
+        if (ingredient.y < 15) {
+            ingredient.y = oldY;
+            ingredient.vy = -ingredient.vy * ingredient.bounciness;
+            ingredient.rotationSpeed *= -1;
+        }
+
+        // Destroy if hit bottom
+        if (ingredient.y > canvas.height + 30) {
+            activeIngredients.splice(i, 1);
+        }
+
+        // Collision with other ingredients
+        for (let j = i - 1; j >= 0; j--) {
+            let other = activeIngredients[j];
+            let dx = other.x - ingredient.x;
+            let dy = other.y - ingredient.y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance < 30) {  // Assuming ingredients have a radius of 15
+                let angle = Math.atan2(dy, dx);
+                let targetX = ingredient.x + Math.cos(angle) * 30;
+                let targetY = ingredient.y + Math.sin(angle) * 30;
+                let ax = (targetX - other.x) * 0.05;
+                let ay = (targetY - other.y) * 0.05;
+                
+                ingredient.vx -= ax;
+                ingredient.vy -= ay;
+                other.vx += ax;
+                other.vy += ay;
+                
+                ingredient.rotationSpeed *= -1;
+                other.rotationSpeed *= -1;
+            }
+        }
+    }
+}
+
+function checkChoppingBoardCollision(ingredient, board) {
+    return ingredient.x > board.x - board.width / 2 && ingredient.x < board.x + board.width / 2 &&
+           ingredient.y > board.y - board.height / 2 && ingredient.y < board.y;
+}
+
+function handleCollision(ingredient, oldX, oldY) {
+    // Determine which side of the board was hit
+    let dx = ingredient.x - oldX;
+    let dy = ingredient.y - oldY;
+    
+    if (Math.abs(dx) > Math.abs(dy)) {
+        // Horizontal collision
+        ingredient.x = oldX;
+        ingredient.vx = -ingredient.vx * ingredient.bounciness;
+    } else {
+        // Vertical collision
+        ingredient.y = oldY;
+        ingredient.vy = -ingredient.vy * ingredient.bounciness;
+    }
+    ingredient.rotationSpeed *= -1;
+}
+
+function addToPot(ingredient) {
+    pottedIngredients.push(ingredient);
+    updateIngredientPanel();
+    updateFlavorProfileDisplay();
+    if (pottedIngredients.length >= gameSettings.numberOfIngredientsToFillPot) {
+        levelUp();
+    }
+    createPotSplash(ingredient);
+}
+
+function createPotSplash(ingredient) {
+    let color = getIngredientCategoryColor(ingredient.categories);
+    for (let i = 0; i < 20; i++) {
+        potSplashes.push({
+            emoji: ingredient.emoji,
+            x: pot.x + (Math.random() - 0.5) * pot.width,
+            y: pot.y - pot.height,
+            vx: (Math.random() - 0.5) * 8,
+            vy: -Math.random() * 15,
+            opacity: 1,
+            scale: Math.random() * 0.5 + 0.5,
+            color: color,
+            createdAt: Date.now()
+        });
+    }
+}
+
+function updateIngredientPanel() {
+    const panel = document.getElementById('ingredientPanel');
+    panel.innerHTML = pottedIngredients.map(ingredient => {
+        const classNames = ingredient.categories.map(category => `category-${category}`).join(' ');
+        return `<span class="ingredientIcon ${classNames}">${ingredient.emoji}</span>`;
+    }).join(' ');
+}
+
+function yeetIngredients() {
+    if (isLevelingUp || isYeeting) return;
+    if (playerStats.stockCount < 5 && pottedIngredients.length < 3) {
+        resetGame();
+        return;
+    }
+    if (playerStats.stockCount < 5) return;
+    
+    isYeeting = true;
+    playerStats.stockCount -= 1;
+    updateStockDisplay();
+
+    for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+            if (nextIngredients.length === 0) {
+                isYeeting = false;
+                return;
+            }
+            const ingredientData = nextIngredients[0];
+            const arm = Math.random() < 0.5 ? leftArm : rightArm;
+            const armX = arm === leftArm ? chef.x : chef.x + chef.width;
+            const armY = chef.y + chef.height / 3;
+            const armEndX = armX + Math.cos(arm.angle) * 50;
+            const armEndY = armY + Math.sin(arm.angle) * 50;
+            
+            const launchAngle = Math.atan2(armEndY - armY, armEndX - armX);
+            const launchStrength = Math.min(gameSettings.yeetStrength * (1 + Math.abs(Math.sin(arm.angle))), gameSettings.yeetStrength * 2);
+            
+            activeIngredients.push({
+                emoji: ingredientData.emoji,
+                x: armEndX,
+                y: armEndY,
+                vx: Math.cos(launchAngle) * launchStrength,
+                vy: Math.sin(launchAngle) * launchStrength,
+                weight: ingredientData.physics[0] * gameSettings.defaultWeight,
+                bounciness: Math.min(ingredientData.physics[1] * gameSettings.defaultBounciness, 1),
+                rotation: 0,
+                rotationSpeed: (Math.random() - 0.5) * 0.2 * (1 + Math.abs(Math.sin(arm.angle))), // Random initial rotation speed
+                ...ingredientData
+            });
+            
+            // Create yeet feedback
+            yeetFeedback.push({
+                x: armEndX,
+                y: armEndY,
+                radius: 0,
+                maxRadius: 50,
+                opacity: 1,
+                color: getIngredientCategoryColor(ingredientData.categories)
+            });
+            
+            nextIngredients.splice(0, 1);
+            updateNextIngredientsDisplay();
+            
+            if (i === 4) {
+                generateNextIngredients();
+                isYeeting = false;
+            }
+        }, i * gameSettings.ingredientLaunchDelay);
+    }
+}
+
+function generateNextIngredients() {
+    const ingredientKeys = Object.keys(ingredients);
+    nextIngredients = Array(5).fill().map(() => {
+        const randomIngredient = ingredientKeys[Math.floor(Math.random() * ingredientKeys.length)];
+        return { emoji: randomIngredient, ...ingredients[randomIngredient] };
+    });
+    updateNextIngredientsDisplay();
+}
+
+function updateNextIngredientsDisplay() {
+    const display = document.getElementById('nextIngredients');
+    display.innerHTML = nextIngredients.map(ingredient => {
+        const classNames = ingredient.categories.map(category => `category-${category}`).join(' ');
+        return `<span class="ingredientIcon ${classNames}">${ingredient.emoji}</span>`;
+    }).join(' ');
+}
+
+function levelUp() {
+    isLevelingUp = true;
+    isPaused = true;
+    let flavorProfile = calculateFlavorProfile();
+    let statChanges = calculateStatChanges(flavorProfile);
+    let stockGained = Math.max(0, Math.floor((flavorProfile * playerStats.stockRewardModifier) * gameSettings.stockRewardPerLevelMultiplier));
+    
+    document.getElementById('flavorProfile').textContent = `Flavor Profile: ${flavorProfile.toFixed(2)}`;
+    document.getElementById('statChanges').innerHTML = `
+        Stock Reward Modifier: ${formatStatChange(statChanges.stockRewardModifier)}<br>
+        Placeholder Stat 1: ${formatStatChange(statChanges.placeholderStat1, true)}<br>
+        Placeholder Stat 2: ${formatStatChange(statChanges.placeholderStat2)}
+    `;
+    document.getElementById('stockGained').innerHTML = `Stock Gained: <span class="${stockGained >= 0 ? 'positive-change' : 'negative-change'}">${stockGained}</span>`;
+    
+    playerStats.level += 1;
+    
+    // Apply non-linear stat upgrades
+    playerStats.stockRewardModifier = Math.min(5, playerStats.stockRewardModifier + statChanges.stockRewardModifier * (5 - playerStats.stockRewardModifier) / 5);
+    playerStats.placeholderStat1 = Math.max(0, playerStats.placeholderStat1 + statChanges.placeholderStat1 * playerStats.placeholderStat1 / 2);
+    playerStats.placeholderStat2 = Math.min(20, playerStats.placeholderStat2 + statChanges.placeholderStat2 * (20 - playerStats.placeholderStat2) / 20);
+    
+    playerStats.stockCount += stockGained;
+    
+    document.getElementById('levelUpScreen').style.display = 'block';
+    pottedIngredients = [];
+    updateIngredientPanel();
+    updateFlavorProfileDisplay();
+    updateStockDisplay();
+}
+
+function formatStatChange(value, isNegativeBetter = false) {
+    if (value === 0) return "+0.00";
+    let formattedValue = value > 0 ? `+${value.toFixed(2)}` : value.toFixed(2);
+    let className = isNegativeBetter ? (value > 0 ? 'negative-change' : 'positive-change') : (value > 0 ? 'positive-change' : 'negative-change');
+    return `<span class="${className}">${formattedValue}</span>`;
+}
+
+function calculateFlavorProfile() {
+    if (pottedIngredients.length <  3) return 0;
+    
+    let totalFlavorProfile = 0;
+    let categoryCount = { umami: 0, sweet: 0, salad: 0 };
+
+    pottedIngredients.forEach(ingredient => {
+        totalFlavorProfile += ingredient.stats.reduce((a, b) => a + b, 0);
+        ingredient.categories.forEach(category => {
+            if (categoryCount.hasOwnProperty(category)) {
+                categoryCount[category]++;
+            }
+        });
+    });
+
+    // Apply bonus for shared categories
+    Object.values(categoryCount).forEach(count => {
+        if (count > 1) {
+           totalFlavorProfile *= 1 + (count - 1) * gameSettings.sharedCategoryFlavorBonusMultiplier;
+        }
+    });
+
+    return totalFlavorProfile;
+}
+
+function calculateStatChanges(flavorProfile) {
+    return {
+        stockRewardModifier: flavorProfile * 0.1,
+        placeholderStat1: flavorProfile * 0.05,
+        placeholderStat2: flavorProfile * 0.2
+    };
+}
+
+function closeLevelUpScreen() {
+    document.getElementById('levelUpScreen').style.display = 'none';
+    isLevelingUp = false;
+    isPaused = false;
+}
+
+function updateFlavorProfileDisplay() {
+    const flavorProfile = calculateFlavorProfile();
+    document.getElementById('flavorProfileDisplay').textContent = `Flavor Profile: ${flavorProfile.toFixed(2)}`;
+}
+
+function updateStockDisplay() {
+    document.getElementById('stockDisplay').textContent = `Stock: ${playerStats.stockCount}`;
+}
+
+function resetGame() {
+    playerStats = {
+        level: 1,
+        stockCount: 100,
+        stockRewardModifier: 1,
+        placeholderStat1: 1.2,
+        placeholderStat2: 15
+    };
+    activeIngredients = [];
+    pottedIngredients = [];
+    nextIngredients = [];
+    generateNextIngredients();
+    updateIngredientPanel();
+    updateFlavorProfileDisplay();
+    updateStockDisplay();
+    updateNextIngredientsDisplay();
+    document.getElementById('newGamePanel').style.display = 'block';
+    isPaused = true;
+}
+
+function startGame() {
+    document.getElementById('newGamePanel').style.display = 'none';
+    isPaused = false;
+}
+
+function toggleDevMenu() {
+    const devMenu = document.getElementById('devMenu');
+    if (devMenu.style.display === 'none') {
+        devMenu.style.display = 'block';
+        populateDevMenu();
+    } else {
+        devMenu.style.display = 'none';
+    }
+}
+
+function populateDevMenu() {
+    const devMenu = document.getElementById('devMenu');
+    let menuHTML = '<h3>Dev Menu</h3>';
+
+    for (const [key, value] of Object.entries(gameSettings)) {
+        if (typeof value === 'number') {
+            let step;
+            if (value < 1) step = '0.01';
+            else if (value < 10) step = '0.1';
+            else step = '1';
+
+            // Optionally, you can override step for known settings where you want different precision
+            if (key === 'gravity') step = '0.01'; // More precision for gravity
+            
+            menuHTML += `${key.replace(/([A-Z])/g, ' $1').trim()}: <input type="number" id="dev${key}" value="${value}" step="${step}" onchange="updateGameSetting('${key}', this.value)"><br>`;
+        }
+        // Here you might want to handle other types like booleans or strings differently
+    }
+
+    menuHTML += '<button onclick="togglePause()">Pause</button>';
+    devMenu.innerHTML = menuHTML;
+}
+
+function togglePause() {
+	if (!isPaused) { isPaused = true; }
+  else { isPaused = false; gameLoop(); }
+}
+  
+// Function to update gameSettings when an input changes
+function updateGameSetting(key, value) {
+    // Convert value to number if it's supposed to be one
+    if (gameSettings[key] !== undefined && typeof gameSettings[key] === 'number') {
+        gameSettings[key] = Number(value);
+    }
+    // Optionally, you could log the change or trigger some immediate effect
+    console.log(`Updated ${key} to ${gameSettings[key]}`);
+}
+function applyDevSettings() {
+    playerStats.stockCount = parseInt(document.getElementById('devStock').value);
+    gameSettings.gravity = parseFloat(document.getElementById('devGravity').value);
+    gameSettings.choppingBoardSpeed = parseFloat(document.getElementById('devChopSpeed').value);
+    yeetStrength = parseFloat(document.getElementById('devYeetStrength').value);
+    yeetSpread = parseFloat(document.getElementById('devYeetSpread').value);
+    updateStockDisplay();
+}
+
+function updateChoppingBoards() {
+    choppingBoard1.x += gameSettings.choppingBoardSpeed * choppingBoard1.direction;
+    choppingBoard2.x += gameSettings.choppingBoardSpeed * choppingBoard2.direction;
+
+    if (choppingBoard1.x < canvas.width * 0.1 || choppingBoard1.x > canvas.width * 0.9) {
+        choppingBoard1.direction *= -1;
+    }
+    if (choppingBoard2.x < canvas.width * 0.1 || choppingBoard2.x > canvas.width * 0.9) {
+        choppingBoard2.direction *= -1;
+    }
+}
+
+function updatePotPosition() {
+    pot.x = Math.max(pot.width / 2, Math.min(mouseX, canvas.width - pot.width / 2));
+}
+
+function updateChefPosition() {
+    chef.x += gameSettings.chefMoveSpeed * chef.direction;
+    if (chef.x < 0 || chef.x + chef.width > canvas.width) {
+        chef.direction *= -1;
+    }
+}
+
+function updateArms() {
+    leftArm.angle += leftArm.speed;
+    rightArm.angle += rightArm.speed;
+    
+    if (leftArm.angle > Math.PI / 2 || leftArm.angle < -Math.PI / 2) {
+        leftArm.speed *= -1;
+    }
+    if (rightArm.angle > Math.PI * 3 / 2 || rightArm.angle < Math.PI / 2) {
+        rightArm.speed *= -1;
+    }
+}
+
+function updateYeetFeedback() {
+    for (let i = yeetFeedback.length - 1; i >= 0; i--) {
+        const feedback = yeetFeedback[i];
+        feedback.radius += 2;
+        feedback.opacity -= 0.05;
+        
+        if (feedback.opacity <= 0) {
+            yeetFeedback.splice(i, 1);
+        }
+    }
+}
+
+function drawYeetFeedback() {
+    for (const feedback of yeetFeedback) {
+        ctx.beginPath();
+        ctx.arc(feedback.x, feedback.y, feedback.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${hexToRgb(feedback.color)}, ${feedback.opacity})`;
+        ctx.fill();
+    }
+}
+
+function hexToRgb(hex) {
+    const bigint = parseInt(hex.slice(1), 16);
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    return `${r}, ${g}, ${b}`;
+}
+
+function updatePotSplashes() {
+    for (let i = potSplashes.length - 1; i >= 0; i--) {
+        const splash = potSplashes[i];
+        splash.x += splash.vx;
+        splash.y += splash.vy;
+        splash.vy += 0.5; // gravity
+        splash.opacity -= 0.02;
+        
+        if (splash.opacity <= 0 || Date.now() - splash.createdAt > 1000) {
+            potSplashes.splice(i, 1);
+        }
+    }
+}
+
+function drawPotSplashes() {
+    for (const splash of potSplashes) {
+        ctx.save();
+        ctx.globalAlpha = splash.opacity;
+        ctx.translate(splash.x, splash.y);
+        ctx.scale(splash.scale, splash.scale);
+        ctx.font = '20px Arial';
+        ctx.fillStyle = splash.color;
+        ctx.fillText(splash.emoji, -10, 10);
+        ctx.restore();
+    }
+}
+
+function updateBackground() {
+    const flavorProfile = calculateFlavorProfile();
+    const hue = (flavorProfile * 10) % 360; // Change hue based on flavor profile
+    const lightness = Math.max(20, 50 - flavorProfile * 2); // Darker as flavor profile increases
+    document.body.style.backgroundColor = `hsl(${hue}, 70%, ${lightness}%)`;
+}
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    if (!isPaused) {
+        updateChoppingBoards();
+        updateIngredients();
+        updateChefPosition();
+        updateArms();
+        updateYeetFeedback();
+        updatePotSplashes();
+        updateBackground();
+    }
+    
+    updatePotPosition();
+    
+    drawChoppingBoard(choppingBoard1);
+    drawChoppingBoard(choppingBoard2);
+    drawPot();
+    drawPotSplashes();
+    activeIngredients.forEach(drawIngredient);
+    drawChef();
+    drawYeetFeedback();
+    
+    requestAnimationFrame(gameLoop);
+}
+
+canvas.addEventListener('click', (e) => {
+    if (!isPaused) {
+        yeetIngredients();
+    }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'd' || e.key === 'D') {
+        toggleDevMenu();
+    }
+});
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    pot.y = canvas.height - 100;
+    choppingBoard1.y = canvas.height / 3;
+    choppingBoard2.y = 2 * canvas.height / 3;
+});
+
+resetGame();
+generateNextIngredients();
+gameLoop();
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
